@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffd21a">
+<meta name="description" content="Registro de peso, perímetros, calorías y fases de volumen, definición y off season.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Bitácora corporal</title>
+<style>
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+/* VOICE everyday training log, precise and calm
+   IDEA a tailor's tape measure clipped to a coach's logbook
+   PICTURE weight trend over coloured phase bands, daily calories beneath on the same timeline
+   COLOUR white ground, near-black ink, tape-measure yellow strip; phases red (volumen), blue (definición), grey (off season)
+   TYPE Barlow Condensed for titles and figures + Inter for text
+   LAYOUT laptop: charts left, entry form sticky right; phone: title, figures, charts, form */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1013);--ink:light-dark(#121417,#eceef1);--mute:light-dark(#5a616c,#9ba3ae);--line:light-dark(#e2e4e8,#272b32);--panel:light-dark(#f4f5f7,#161a1f);--tape:#ffd21a;--tink:#1a1600;--vol:light-dark(#d23f26,#ff6b4e);--def:light-dark(#1b5fd0,#5c9dff);--off:light-dark(#7a828f,#9aa3b0);--goal:light-dark(#946400,#ffd21a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Inter,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h2{font-size:28px;font-weight:600}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--def);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.tape{height:calc(30px + env(safe-area-inset-top));background:repeating-linear-gradient(90deg,var(--tink) 0 1px,transparent 1px 8px) 0 0/100% 9px no-repeat,repeating-linear-gradient(90deg,var(--tink) 0 2px,transparent 2px 80px) 0 0/100% 17px no-repeat,var(--tape)}
+header{padding:22px 0 6px}
+.hd{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+h1{font-size:clamp(36px,5vw,48px);font-weight:700}
+.sub{color:var(--mute);margin:6px 0 0;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);font-size:14px;white-space:nowrap}
+.chip i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.chip.ph{color:#fff;border:0;font-weight:600}
+#sync{color:var(--mute)}
+#note{margin:14px 0 0;padding:12px 14px;border-radius:8px;background:color-mix(in srgb,var(--tape) 26%,var(--bg));display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:15px}
+#note[hidden]{display:none}
+.ghost{background:none;border:1px solid currentColor;border-radius:6px;padding:8px 12px;min-height:40px}
+</style>
+<div class="tape" aria-hidden="true"></div>
+<header class="wrap">
+  <div class="hd">
+    <div>
+      <h1>Bitácora corporal</h1>
+      <p class="sub">Peso, perímetros y calorías a lo largo de tus fases de volumen, definición y off season.</p>
+    </div>
+    <div class="chips"><span id="curph" class="chip">Sin fase activa</span><span id="sync" class="chip">Guardado en este teléfono</span><button id="inst" class="ghost" type="button" hidden>Instalar app</button></div>
+  </div>
+  <div id="bkn" class="bkn" hidden><span id="bkt"></span><button id="bkb" class="ghost" type="button">Descargar copia</button></div>
+  <div id="note" hidden><span>Estás viendo <b>datos de ejemplo</b>. Desaparecen en cuanto guardes tu primer registro o tu primera fase.</span><button id="empty" class="ghost" type="button">Empezar vacío</button></div>
+</header>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:18px 0 22px}
+.kpi{background:var(--bg);padding:14px 16px}
+@media (max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:last-child:nth-child(odd){grid-column:1/-1}}
+.kpi span{display:block;font-size:13px;color:var(--mute)}
+.kpi b{display:block;font:700 clamp(30px,3.4vw,38px)/1.1 "Barlow Condensed",sans-serif;white-space:nowrap;margin:2px 0}
+.kpi b small{font-size:18px;font-weight:600;margin-left:3px}
+.kpi em{font-style:normal;font-size:14px}
+</style>
+<section class="wrap" data-t="inicio"><div class="kpis" id="kpis" aria-live="polite"></div></section>
+
+<style>
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:14px}
+.goal{border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:7px}
+.goal h3{font-size:22px;font-weight:600}
+.goal .big{font:700 34px/1.05 "Barlow Condensed",sans-serif;white-space:nowrap}
+.goal .big small{font:500 15px Inter,sans-serif;color:var(--mute);margin-left:4px}
+.gbar{position:relative;height:16px;border-radius:4px;background:var(--panel);overflow:hidden}
+.gbar span{position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(90deg,var(--tink) 0 1px,transparent 1px 8px) 0 0/100% 6px no-repeat,var(--tape)}
+.gl2{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute)}
+.goal p{margin:0;font-size:14px}
+.goal p.ok{font-weight:600;font-size:15px}
+.goal .act{text-align:left;margin-top:auto}
+.emp{color:var(--mute);margin:0}
+#gfd{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
+#gfd .pf{border:0;margin-top:4px;padding-top:4px}
+</style>
+<section class="wrap" data-t="inicio" aria-labelledby="gh">
+  <div class="panel">
+    <div class="ph2"><h2 id="gh">Metas</h2><span style="font-size:14px;color:var(--mute)">Fecha estimada = tendencia lineal de las últimas 4 semanas</span></div>
+    <div class="goals" id="gl"></div>
+    <details id="gfd"><summary id="gfs">Añadir meta</summary>
+      <form id="gf" class="pf" novalidate>
+        <input type="hidden" id="g_id">
+        <label>Métrica<select id="g_k"></select></label>
+        <label>Valor objetivo<input id="g_v" type="number" step="0.1" inputmode="decimal" placeholder="78.5"></label>
+        <label>Fecha objetivo <span style="color:var(--mute);font-weight:400">opcional</span><input id="g_d" type="date"></label>
+        <div class="btns"><button class="btn" id="g_s">Guardar meta</button><button class="ghost" type="button" id="g_c" hidden>Cancelar</button><span class="msg" id="g_m" aria-live="polite" style="margin:0"></span></div>
+      </form>
+    </details>
+  </div>
+</section>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+@media (max-width:920px){.main{grid-template-columns:minmax(0,1fr);margin-top:16px}}
+.panel{border:1px solid var(--line);border-radius:12px;padding:18px clamp(12px,2vw,20px);margin-bottom:24px}
+.ph2{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 16px;margin-bottom:10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:8px 11px;min-height:40px;font-size:14px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:2px 0 6px}
+.lg i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:5px}
+.lg .ln{width:18px;height:3px;border-radius:2px;vertical-align:3px;background:var(--ink)}
+.fig{position:relative;min-height:320px}
+.fig.sm{min-height:200px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+svg text{font:13px Inter,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.tk{fill:var(--mute)}.pl{font-weight:600}.em{fill:var(--mute);font-size:15px}
+.gl{stroke:var(--line)}.ln{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.tg{stroke-dasharray:5 4;stroke-width:1.6}
+.ed{fill:var(--ink);stroke:var(--bg);stroke-width:2}.ev{fill:var(--ink);font:700 17px "Barlow Condensed",sans-serif}
+.hl{stroke:var(--mute);stroke-dasharray:3 3}
+.gm{stroke:var(--goal);stroke-width:1.8;stroke-dasharray:9 5}.gp{stroke:var(--goal);stroke-width:2.2;stroke-dasharray:1 5;stroke-linecap:round;fill:none}
+.gd{fill:var(--goal);stroke:var(--bg);stroke-width:1.5}.gt{fill:var(--goal);font-weight:600}.td{stroke:var(--ink);opacity:.45}.tdl{fill:var(--mute)}
+.lg i.gk{display:inline-block;width:18px;height:0;border-radius:0;border-top:2px dashed var(--goal);vertical-align:4px;margin-right:5px}
+.tip{position:absolute;top:8px;left:0;background:var(--bg);border:1px solid var(--line);box-shadow:0 4px 14px rgb(0 0 0/.12);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;pointer-events:none;white-space:nowrap;z-index:2}
+.cap{font-size:14px;color:var(--mute);margin:14px 0 4px}
+</style>
+<div class="wrap main">
+<div>
+  <section class="panel" data-t="inicio graf" aria-labelledby="wh">
+    <div class="ph2">
+      <h2 id="wh">Peso</h2>
+      <div class="seg" id="rng" role="group" aria-label="Rango de tiempo"></div>
+    </div>
+    <div class="lg"><span><i class="ln"></i>Media de 7 días</span><span><i style="background:var(--ink);opacity:.35;border-radius:50%"></i>Pesaje diario</span><span><i style="background:var(--vol);opacity:.35"></i>Volumen</span><span><i style="background:var(--def);opacity:.35"></i>Definición</span><span><i style="background:var(--off);opacity:.35"></i>Off season</span><span><i class="gk"></i>Meta · punteado = proyección · rombo = fecha objetivo</span></div>
+    <div class="fig" id="wf"><svg id="wsv" role="img" aria-label="Gráfica de peso corporal"></svg><div class="tip" hidden></div></div>
+    <p class="cap"><b style="color:var(--ink)">Calorías diarias</b> · barras por día coloreadas por fase, línea = media de 7 días, discontinua = objetivo de la fase</p>
+    <div class="fig sm" id="kf"><svg id="ksv" role="img" aria-label="Gráfica de calorías"></svg><div class="tip" hidden></div></div>
+  </section>
+
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:10px}
+select,input,textarea{background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 28%,transparent);border-radius:6px;padding:8px 10px;min-height:42px;width:100%}
+.ctl select{width:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+thead th{font-size:13px;color:var(--mute);font-weight:500}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.n small{display:block;font-size:12px;color:var(--mute)}
+#mt tr{cursor:pointer}
+#mt tbody tr:hover,#mt tr.on{background:var(--panel)}
+#mt tbody th{font-weight:500;white-space:nowrap}
+.bar{width:28%;min-width:80px}
+.track{position:relative;height:14px;border-left:0}
+.track::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--mute)}
+.track span{position:absolute;top:2px;height:10px;border-radius:2px}
+@media (max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.bar{min-width:50px}}
+</style>
+  <section class="panel" data-t="graf" aria-labelledby="mh">
+    <div class="ph2">
+      <h2 id="mh">Perímetros</h2>
+      <div class="ctl">
+        <label><span class="sr" hidden>Medida</span><select id="msel" aria-label="Medida a graficar"></select></label>
+        <label><select id="cmp" aria-label="Comparar desde"><option value="phase">Desde el inicio de la fase actual</option><option value="4w">Últimas 4 semanas</option><option value="first">Desde el primer registro</option></select></label>
+      </div>
+    </div>
+    <div class="fig" id="mf" style="min-height:260px"><svg id="msv" role="img" aria-label="Gráfica del perímetro elegido"></svg><div class="tip" hidden></div></div>
+    <p class="cap">Toca una fila para verla en la gráfica. Rojo = aumentó, azul = disminuyó. Si la medida tiene una meta, aparece en <span style="color:var(--goal);font-weight:600">dorado discontinuo</span> con su proyección.</p>
+    <div class="scroll"><table id="mt"><thead><tr><th>Medida</th><th class="n">Desde</th><th class="n">Actual</th><th class="n">Cambio</th><th class="bar"></th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+<style>
+.prof{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin-bottom:10px}
+.prof label{font-size:13px;color:var(--mute)}
+.prof select,.prof input{width:auto;display:block;margin-top:3px}
+.prof input{width:7em}
+.cst{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin:14px 0}
+.cst div{background:var(--panel);border-radius:8px;padding:10px 12px}
+.cst span{display:block;font-size:13px;color:var(--mute)}
+.cst b{font:700 28px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.cst b small{font-size:16px;margin-left:3px}
+.cst em{font-style:normal;font-size:13px;display:block;min-height:1.4em}
+.dl{display:inline-block;width:18px;border-top:2px dashed var(--mute);vertical-align:4px;margin-right:5px}
+</style>
+  <section class="panel" data-t="graf" aria-labelledby="ch">
+    <div class="ph2"><h2 id="ch">Composición corporal estimada</h2></div>
+    <div class="prof">
+      <label>Sexo<select id="c_s"><option value="">Elegir…</option><option value="m">Hombre</option><option value="f">Mujer</option></select></label>
+      <label>Altura (cm)<input id="c_h" type="number" step="0.5" min="100" max="250" inputmode="decimal" placeholder="178"></label>
+      <label>Fórmula<select id="c_m"><option value="navy">US Navy (perímetros + altura)</option><option value="ymca">YMCA (cintura + peso)</option><option value="avg">Media de ambas</option></select></label>
+      <span class="msg" id="c_i" style="margin:0 0 10px"></span>
+    </div>
+    <div class="lg"><span><i class="ln"></i>% grasa con la fórmula elegida</span><span><i class="dl"></i>Otra fórmula, para comparar</span><span><i class="gk"></i>Meta de % grasa</span></div>
+    <div class="fig" id="cf" style="min-height:260px"><svg id="csv" role="img" aria-label="Gráfica del porcentaje de grasa estimado"></svg><div class="tip" hidden></div></div>
+    <div class="cst" id="cs"></div>
+    <div class="scroll"><table class="stack" id="ct"><thead><tr><th>Fase</th><th class="n">% grasa ini → fin</th><th class="n">Δ masa grasa</th><th class="n">Δ masa magra</th><th class="n">Parte magra del cambio</th></tr></thead><tbody></tbody></table></div>
+    <p class="cap"><b style="color:var(--ink)">Cómo se calcula.</b> US Navy (Hodgdon y Beckett), con fórmula distinta para cada sexo: en hombres usa cuello y abdomen a la altura del ombligo (si no hay abdomen, usa cintura); en mujeres, cuello, cintura en su parte más estrecha y cadera en la parte más ancha de los glúteos; ambos con la altura. Las medidas necesarias se marcan con «% grasa» en el formulario de registro. Las categorías son los rangos de referencia del American Council on Exercise (ACE), distintos para hombres y mujeres. YMCA: cintura (abdomen en hombres) y peso. El peso usado es la media de 7 días de la fecha de la medida. Masa grasa = peso × % grasa; masa magra = el resto. Son estimaciones: frente a DEXA suelen desviarse unos 3–4 puntos, así que úsalas para ver la tendencia más que el valor exacto, y mide siempre en las mismas condiciones.</p>
+  </section>
+</div>
+
+<style>
+.side{position:sticky;top:16px}
+@media (max-width:920px){.side{position:static}}
+.side .panel{background:var(--panel);border-color:transparent}
+form label{display:block;font-size:14px;font-weight:500;margin-bottom:10px}
+form label input,form label select,form label textarea{margin-top:4px}
+.r2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+details summary{cursor:pointer;font-weight:600;padding:8px 0;min-height:40px}
+.mg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px;padding-top:4px}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:8px;padding:12px 16px;min-height:46px;font-weight:600;width:100%}
+.btns{display:flex;gap:8px}
+.btns .ghost{flex:none}
+.msg{font-size:14px;min-height:1.5em;margin:8px 0 0;color:var(--mute)}
+.need{color:var(--def);font-size:12px;font-weight:600}
+</style>
+<aside class="side" data-t="reg">
+  <section class="panel" aria-labelledby="fh">
+    <h2 id="fh" style="margin-bottom:12px">Nuevo registro</h2>
+    <form id="ef" novalidate>
+      <label>Fecha<input type="date" id="f_d"></label>
+      <p class="msg" id="f_i" style="margin:-4px 0 8px"></p>
+      <div class="r2">
+        <label>Peso (kg)<input id="f_w" type="number" step="0.1" min="20" max="400" inputmode="decimal" placeholder="81.4"></label>
+        <label>Calorías (kcal)<input id="f_k" type="number" step="10" min="0" max="15000" inputmode="numeric" placeholder="2400"></label>
+      </div>
+      <label>Proteína (g) <span style="color:var(--mute);font-weight:400">opcional</span><input id="f_p" type="number" step="1" min="0" max="1000" inputmode="numeric" placeholder="170"></label>
+      <details id="fmd"><summary>Perímetros (cm)</summary><div class="mg" id="mgrid"></div></details>
+      <label>Nota<textarea id="f_n" rows="2" maxlength="300" placeholder="Ej.: medido en ayunas, tras entrenar…"></textarea></label>
+      <button class="btn" id="f_s">Guardar registro</button>
+      <p class="msg" id="f_m" aria-live="polite"></p>
+    </form>
+  </section>
+</aside>
+</div>
+
+<style>
+.tl{position:relative;height:46px;border-radius:8px;background:var(--panel);overflow:hidden;margin:6px 0 4px}
+.tl div{position:absolute;top:0;bottom:0;color:#fff;font-size:13px;font-weight:600;padding:4px 7px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-right:2px solid var(--bg);line-height:1.25}
+.tl div small{display:block;font-weight:400;opacity:.9}
+.tl .now{background:var(--ink);width:2px;padding:0;border:0}
+.tlx{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:14px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+td .note{display:block;font-size:12px;color:var(--mute);white-space:normal}
+.act{white-space:nowrap;text-align:right}
+.act button{background:none;border:0;color:var(--def);padding:8px 6px;min-height:40px;font-size:14px}
+.pf{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:0 12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.pf .full{grid-column:1/-1}
+.pf .btns{grid-column:1/-1;align-items:center}
+.pf .btn{width:auto}
+@media (max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}.stack td:empty{display:none}.stack td.act{justify-content:flex-end}}
+</style>
+<style>
+.calc{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:26px;align-items:start}
+@media (max-width:820px){.calc{grid-template-columns:minmax(0,1fr)}}
+.kin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.kin .full{grid-column:1/-1}
+.hint{display:block;font-size:12px;font-weight:400;color:var(--mute);margin-top:3px}
+.kres{background:var(--panel);border-radius:10px;padding:16px clamp(12px,2vw,20px)}
+.klbl{font-size:14px;color:var(--mute)}
+.kbig{font:700 clamp(46px,6vw,66px)/1 "Barlow Condensed",sans-serif;white-space:nowrap;margin:4px 0 8px}
+.kbig small{font:500 16px Inter,sans-serif;color:var(--mute);margin-left:6px}
+.kres p{margin:4px 0;font-size:15px}
+.warn{color:var(--vol);font-weight:600}
+.kres .btns{flex-wrap:wrap;margin:12px 0 14px}
+.kres .btn{width:auto}
+#kt{background:var(--bg);border-radius:8px}
+#kt tbody tr{cursor:pointer}
+#kt tbody tr:hover{background:color-mix(in srgb,var(--panel) 60%,var(--bg))}
+#kt tr.on{box-shadow:inset 4px 0 0 var(--ink)}
+#kt tr.on th{font-weight:700}
+#kt tbody th{font-weight:500}
+#kt th small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.rec{display:inline-block;font-size:11px;font-weight:600;color:#fff;background:var(--def);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+#kt tr.na{opacity:.5;cursor:default}
+</style>
+<section class="wrap" data-t="fases" aria-labelledby="kh">
+  <div class="panel">
+    <div class="ph2"><h2 id="kh">Calculadora de calorías</h2><span style="font-size:14px;color:var(--mute)">Punto de partida para cada etapa; después ajústalo con tus datos reales</span></div>
+    <div class="calc">
+      <form id="kform" class="kin" novalidate>
+        <label>Sexo<select id="k_s"><option value="">Elegir…</option><option value="m">Hombre</option><option value="f">Mujer</option></select></label>
+        <label>Edad<input id="k_a" type="number" min="14" max="100" step="1" inputmode="numeric" placeholder="30"></label>
+        <label>Altura (cm)<input id="k_h" type="number" min="100" max="250" step="0.5" inputmode="decimal" placeholder="178"></label>
+        <label>Peso (kg)<input id="k_w" type="number" min="20" max="400" step="0.1" inputmode="decimal" placeholder="auto"><span class="hint" id="k_wh"></span></label>
+        <label class="full">% grasa<input id="k_b" type="number" min="3" max="60" step="0.1" inputmode="decimal" placeholder="auto"><span class="hint" id="k_bh"></span></label>
+        <label class="full">Nivel de actividad<select id="k_act">
+          <option value="1.2">Sedentario · trabajo sentado, sin entrenar (×1,2)</option>
+          <option value="1.375">Ligero · 1–3 entrenos por semana (×1,375)</option>
+          <option value="1.55">Moderado · 3–5 entrenos por semana (×1,55)</option>
+          <option value="1.725">Alto · 6–7 entrenos o trabajo físico (×1,725)</option>
+          <option value="1.9">Muy alto · trabajo físico + entreno diario (×1,9)</option>
+        </select></label>
+        <label>Etapa<select id="k_ph"><option value="def">Definición</option><option value="vol">Volumen</option><option value="off">Off season</option></select></label>
+        <label class="full">Ritmo<select id="k_r"></select></label>
+        <p class="msg full" id="k_m" aria-live="polite" style="margin:0"></p>
+      </form>
+      <div class="kres" aria-live="polite">
+        <span class="klbl" id="k_lbl">Punto de partida</span>
+        <div class="kbig" id="k_big">—</div>
+        <p id="k_e1"></p><p id="k_e2"></p><p id="k_e3" style="color:var(--mute)"></p>
+        <p id="k_w2" class="warn"></p>
+        <div class="btns"><button type="button" class="btn" id="k_apply" hidden>Aplicar a la fase actual</button><button type="button" class="ghost" id="k_new">Crear fase con estas calorías</button></div>
+        <div class="scroll"><table id="kt"><thead><tr><th>Fórmula · toca para usarla</th><th class="n">Basal</th><th class="n">Mantenim.</th><th class="n">Etapa</th></tr></thead><tbody></tbody></table></div>
+        <p class="cap">Basal = metabolismo en reposo; mantenimiento = basal × actividad. Ajuste de etapa con ≈7700 kcal por kg de peso corporal: definición en % del peso por semana, volumen en % del peso por mes. La opción adaptativa usa tus calorías medias y la tendencia de peso de las últimas 4 semanas (necesita 14 días con calorías); es la más fiable cuando registras con constancia. Las fórmulas son estimaciones de población: úsalas para empezar y revisa a las 2–3 semanas.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" data-t="fases" aria-labelledby="pha">
+  <div class="panel">
+    <div class="ph2"><h2 id="pha">Fases</h2><span style="font-size:14px;color:var(--mute)">Peso inicial y final = media de los 3 primeros y 3 últimos pesajes de la fase</span></div>
+    <div class="tl" id="tl"></div>
+    <div class="tlx" id="tlx"></div>
+    <div class="scroll"><table class="stack" id="pt"><thead><tr><th>Fase</th><th>Fechas</th><th class="n">Semanas</th><th class="n">Peso ini → fin</th><th class="n">Cambio</th><th class="n">kg/sem</th><th class="n">kcal media</th><th class="n">Δ cintura</th><th></th></tr></thead><tbody></tbody></table></div>
+    <form id="pf" class="pf" novalidate>
+      <h3 class="full" id="pfh" style="font-size:22px;margin-bottom:8px">Añadir fase</h3>
+      <input type="hidden" id="p_id">
+      <label>Tipo<select id="p_t"><option value="vol">Volumen</option><option value="def">Definición</option><option value="off">Off season</option></select></label>
+      <label>Inicio<input type="date" id="p_a"></label>
+      <label>Fin <span style="color:var(--mute);font-weight:400">vacío = en curso</span><input type="date" id="p_b"></label>
+      <label>Calorías objetivo<input type="number" id="p_k" step="10" min="0" max="15000" inputmode="numeric" placeholder="2300"></label>
+      <label class="full">Nota<input id="p_n" maxlength="200" placeholder="Ej.: objetivo −0,5 kg/semana"></label>
+      <div class="btns"><button class="btn" id="p_s">Guardar fase</button><button class="ghost" type="button" id="p_c" hidden>Cancelar</button><span class="msg" id="p_m" aria-live="polite" style="margin:0"></span></div>
+    </form>
+  </div>
+</section>
+
+<section class="wrap" data-t="hist" aria-labelledby="hh">
+  <div class="panel">
+    <div class="ph2"><h2 id="hh">Historial</h2><span id="hc" style="font-size:14px;color:var(--mute)"></span></div>
+    <div class="scroll"><table class="stack" id="ht"><thead><tr><th>Fecha</th><th>Fase</th><th class="n">Peso</th><th class="n">kcal</th><th class="n">Prot.</th><th class="n">Cintura</th><th>Nota</th><th></th></tr></thead><tbody></tbody></table></div>
+    <p style="text-align:center;margin:12px 0 0"><button class="ghost" id="more" type="button" hidden>Ver más</button></p>
+  </div>
+</section>
+
+<style>
+.bk{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+#out{font:13px/1.4 ui-monospace,Menlo,monospace;min-height:110px}
+footer{color:var(--mute);font-size:13px;padding:8px 0 40px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;display:flex;gap:14px;align-items:center;font-size:15px;z-index:9;max-width:calc(100vw - 32px)}
+#toast[hidden]{display:none}
+#toast button{background:none;border:0;color:var(--tape);font-weight:600;min-height:36px}
+</style>
+<section class="wrap" data-t="hist">
+  <details class="panel" id="bkp" open>
+    <summary><b>Copia de seguridad, exportar e importar</b></summary>
+    <p style="font-size:15px;margin:6px 0">Tus datos viven solo en este teléfono. Si desinstalas la app, borras los datos de Chrome o cambias de móvil, se pierden: descarga una copia de vez en cuando y guárdala en Drive.</p>
+    <div class="bk"><button class="btn" style="width:auto" id="xjson" type="button">Descargar copia (.json)</button><button class="ghost" id="xshare" type="button" hidden>Enviar copia…</button><label class="ghost" style="display:inline-flex;align-items:center;cursor:pointer">Restaurar desde archivo<input id="ifile" type="file" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label><button class="ghost" id="xcsv" type="button">Descargar CSV (Excel)</button></div>
+    <details style="margin-top:8px"><summary style="font-size:14px">Pegar una copia como texto</summary>
+    <textarea id="out" aria-label="JSON a importar" placeholder="Pega aquí una copia de seguridad JSON."></textarea>
+    <button class="ghost" id="ijson" type="button" style="margin-top:8px">Importar texto pegado</button></details>
+    <p class="msg" id="xm" aria-live="polite"></p>
+  </details>
+</section>
+<footer class="wrap">Tus registros se guardan solo en este teléfono; nadie más puede verlos. Unidades: kg, cm, kcal.</footer>
+<style>
+.bkn{margin:14px 0 0;padding:12px 14px;border-radius:8px;border:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:15px}
+.bkn[hidden]{display:none}
+.tabs{display:none}
+@media (max-width:920px){
+  body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+  [data-t]{display:none!important}
+  body[data-tab=inicio] [data-t~=inicio],body[data-tab=graf] [data-t~=graf],body[data-tab=reg] [data-t~=reg],body[data-tab=fases] [data-t~=fases],body[data-tab=hist] [data-t~=hist]{display:block!important}
+  .sub{display:none}
+  header{padding-top:14px}
+  h1{font-size:32px}
+  .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--bg);border-top:1px solid var(--line);padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left))}
+  .tabs button{position:relative;background:none;border:0;min-height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--mute);padding:6px 0}
+  .tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .tabs button[aria-current=page]{color:var(--ink);font-weight:600}
+  .tabs button[aria-current=page]::before{content:"";position:absolute;top:0;left:22%;right:22%;height:4px;border-radius:0 0 4px 4px;background:var(--tape)}
+  #toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+}
+</style>
+<nav class="tabs" aria-label="Secciones">
+  <button type="button" data-tab="inicio"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
+  <button type="button" data-tab="reg"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Registrar</button>
+  <button type="button" data-tab="graf"><svg viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M7 15l4-4 3 3 5-6"/></svg>Gráficas</button>
+  <button type="button" data-tab="fases"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Fases</button>
+  <button type="button" data-tab="hist"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Historial</button>
+</nav>
+<div id="toast" role="status" hidden><span id="tt"></span><button id="tu" type="button">Deshacer</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const todayStr=()=>{const t=new Date();return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
+const dn=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
+const ds=n=>{const t=new Date(n*864e5);return t.getUTCFullYear()+'-'+pad(t.getUTCMonth()+1)+'-'+pad(t.getUTCDate())};
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fd=n=>{const t=new Date(n*864e5);return t.getUTCDate()+' '+MES[t.getUTCMonth()]};
+const fdy=n=>fd(n)+' '+new Date(n*864e5).getUTCFullYear();
+const nf=(v,d=1)=>v==null||isNaN(v)?'—':v.toLocaleString('es',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=(v,d=1)=>{if(v==null||isNaN(v))return '—';const r=+v.toFixed(d);return (r>0?'+':r<0?'−':'±')+nf(Math.abs(r),d)};
+const PH={vol:{n:'Volumen',c:'var(--vol)'},def:{n:'Definición',c:'var(--def)'},off:{n:'Off season',c:'var(--off)'}};
+const MS=[['cuello','Cuello'],['hombros','Hombros'],['pecho','Pecho'],['brazoD','Brazo der.'],['brazoI','Brazo izq.'],['antebrazo','Antebrazo'],['cintura','Cintura'],['abdomen','Abdomen (ombligo)'],['cadera','Cadera'],['musloD','Muslo der.'],['musloI','Muslo izq.'],['pantorrilla','Pantorrilla']];
+const MSN=Object.fromEntries(MS);
+const RANGES=[[28,'4 sem'],[84,'12 sem'],[182,'6 meses'],[365,'1 año'],[0,'Todo']];
+const GM=[['w','Peso (media 7 días)','kg'],['bf','% grasa estimado','%'],['lean','Masa magra estimada','kg'],...MS.map(([k,n])=>[k,n,'cm'])];
+const GN=Object.fromEntries(GM.map(g=>[g[0],g[1]])),GU=Object.fromEntries(GM.map(g=>[g[0],g[2]]));
+const rid=()=>Math.random().toString(36).slice(2,10);
+
+let real={entries:new Map(),phases:[],goals:[],prof:{sex:'',h:0,method:'navy',age:0,ageAt:'',act:1.55,fx:''}},sample=null,CC=null;
+const S={range:182,metric:'cintura',cmp:'phase',histN:25,dismissed:false,mode:'loading'};
+try{S.dismissed=localStorage.getItem('bc_empty')==='1'}catch(e){}
+const useSample=()=>!real.entries.size&&!real.phases.length&&!real.goals.length&&!S.dismissed;
+const prof=()=>real.prof.sex&&real.prof.h?real.prof:useSample()?{...real.prof,sex:'m',h:178,age:real.prof.age||30,ageAt:real.prof.ageAt||todayStr()}:real.prof;
+const ageNow=p=>p.age?p.age+Math.floor((T()-dn(p.ageAt||todayStr()))/365.25):0;
+const D=()=>useSample()?(sample||(sample=genSample())):real;
+const T=()=>dn(todayStr());
+
+function genSample(){
+  let s=11;const r=()=>(s=s*16807%2147483647)/2147483647;
+  const t=T(),st=t-160;
+  const phases=[{id:'s1',type:'off',start:ds(st),end:ds(st+27),kcal:2800,note:'Mantenimiento'},{id:'s2',type:'vol',start:ds(st+28),end:ds(st+111),kcal:3200,note:'Superávit ligero'},{id:'s3',type:'def',start:ds(st+112),end:'',kcal:2300,note:'Objetivo −0,5 kg/semana'}];
+  const MB={cuello:[39,.15],hombros:[120,.35],pecho:[104,.45],brazoD:[37.5,.25],brazoI:[37,.25],antebrazo:[30.5,.1],cintura:[84,.9],abdomen:[88,1.05],cadera:[98,.5],musloD:[59,.35],musloI:[58.5,.35],pantorrilla:[38,.1]};
+  const entries=new Map();let w=82;
+  for(let d=st;d<=t;d++){
+    const i=d-st,ph=i<28?'off':i<112?'vol':'def';
+    w+=ph==='off'?0:ph==='vol'?.035:-.075;
+    const e={d:ds(d),m:{}};
+    if(r()<.85)e.w=+(w+(r()-.5)*.9).toFixed(1);
+    if(r()<.9){const k=ph==='off'?2800:ph==='vol'?3200:2300;e.kcal=Math.round((k+(r()-.5)*420)/10)*10;e.p=Math.round(165+(r()-.5)*30)}
+    if(i%7===0)for(const k in MB)e.m[k]=+(MB[k][0]+MB[k][1]*(w-82)+(r()-.5)*.4).toFixed(1);
+    entries.set(e.d,e);
+  }
+  const c0=ds(st+112),goals=[{id:'s4',k:'w',to:78.5,date:ds(t+42),created:c0},{id:'s5',k:'bf',to:15,date:ds(t+70),created:c0},{id:'s6',k:'cintura',to:81,date:'',created:c0}];
+  return {entries,phases,goals};
+}
+
+/* ---------- composición corporal (estimada) ---------- */
+function comp(){
+  if(CC)return CC;
+  const p=prof(),out=[];
+  if(!p.sex||!p.h)return CC=out;
+  const wa=avg7(series('w')),ok=v=>v!=null&&isFinite(v)&&v>2&&v<60?v:null;
+  for(const e of sorted()){
+    const m=e.m||{};if(!Object.keys(m).length)continue;
+    const x=dn(e.d),wp=at(wa,x),w=wp&&x-wp.x<=7?wp.y:(e.w??null),ab=m.abdomen??m.cintura;
+    let n=null,y=null;
+    if(p.sex==='m'){
+      if(m.cuello&&ab&&ab>m.cuello)n=495/(1.0324-.19077*Math.log10(ab-m.cuello)+.15456*Math.log10(p.h))-450;
+      if(ab&&w){const wl=w*2.20462;y=(-98.42+4.15*ab/2.54-.082*wl)/wl*100}
+    }else{
+      if(m.cuello&&m.cintura&&m.cadera&&m.cintura+m.cadera>m.cuello)n=495/(1.29579-.35004*Math.log10(m.cintura+m.cadera-m.cuello)+.221*Math.log10(p.h))-450;
+      if(m.cintura&&w){const wl=w*2.20462;y=(-76.76+4.15*m.cintura/2.54-.082*wl)/wl*100}
+    }
+    n=ok(n);y=ok(y);if(n==null&&y==null)continue;
+    const bf=p.method==='ymca'?y:p.method==='avg'?(n!=null&&y!=null?(n+y)/2:null):n;
+    out.push({x,n,y,bf,w,fat:bf!=null&&w?w*bf/100:null,lean:bf!=null&&w?w*(1-bf/100):null});
+  }
+  return CC=out;
+}
+const ACE={m:[[2,'Grasa esencial'],[6,'Atleta'],[14,'Fitness'],[18,'Promedio'],[25,'Obesidad']],f:[[10,'Grasa esencial'],[14,'Atleta'],[21,'Fitness'],[25,'Promedio'],[32,'Obesidad']]};
+function aceCat(bf,sex){const r=ACE[sex];if(!r||bf==null)return null;bf=Math.round(bf);let i=0;for(let j=0;j<r.length;j++)if(bf>=r[j][0])i=j;return {n:r[i][1],range:r[i+1]?r[i][0]+'–'+(r[i+1][0]-1)+' %':r[i][0]+' % o más'}}
+function seriesOf(k){if(k==='w')return avg7(series('w'));if(k==='bf'||k==='lean')return comp().filter(q=>q[k]!=null).map(q=>({x:q.x,y:q[k]}));return series(k)}
+function trend(pts){
+  const r=pts.filter(p=>p.x>=T()-28);if(r.length<2||r.at(-1).x-r[0].x<7)return null;
+  const n=r.length,mx=r.reduce((s,p)=>s+p.x,0)/n,my=r.reduce((s,p)=>s+p.y,0)/n;let a=0,b=0;
+  for(const p of r){a+=(p.x-mx)*(p.y-my);b+=(p.x-mx)**2}
+  return b?a/b:null;
+}
+const wkTxt=d=>d<14?Math.max(1,Math.round(d))+' días':Math.round(d/7)+' semanas';
+function goalInfo(g){
+  const pts=seriesOf(g.k),cur=pts.at(-1),u=GU[g.k]||'',t=T();
+  const from=g.from??pts.find(p=>p.x>=dn(g.created||'1970-01-01'))?.y??cur?.y;
+  if(!cur)return {cur:null,from,prog:0,lines:['Aún no hay datos de esta métrica.']};
+  const dir=Math.sign(g.to-from)||Math.sign(g.to-cur.y)||1,reached=(g.to-cur.y)*dir<=0;
+  const prog=reached?1:from===g.to?0:Math.min(1,Math.max(0,(cur.y-from)/(g.to-from)));
+  const sl=trend(pts),L=[];let eta=null;
+  if(reached)L.push('Meta alcanzada');
+  else if(sl==null)L.push('Faltan datos de las últimas 4 semanas para estimar la fecha.');
+  else if(sl*dir<=0)L.push('La tendencia reciente va en sentido contrario.');
+  else{const d=(g.to-cur.y)/sl;eta=t+Math.ceil(d);L.push(d>1095?'Más de 3 años al ritmo actual':'Llegarías hacia el '+fdy(eta)+' (en '+wkTxt(d)+')')}
+  const ru=u==='%'?'puntos':u;
+  if(sl!=null&&!reached)L.push('Ritmo actual: '+sg(sl*7,2)+' '+ru+'/sem (últimas 4 semanas)');
+  if(g.date&&!reached){
+    const gd=dn(g.date),left=gd-t;
+    if(left<=0)L.push('La fecha objetivo ('+fdy(gd)+') ya pasó.');
+    else{L.push('Para el '+fdy(gd)+' necesitas '+sg((g.to-cur.y)/left*7,2)+' '+ru+'/sem');
+      if(eta)L.push(eta===gd?'Vas justo a tiempo.':eta<gd?'Vas adelantado: llegarías '+wkTxt(gd-eta)+' antes.':'A este ritmo llegarías '+wkTxt(eta-gd)+' tarde.')}
+  }
+  return {cur,from,prog,lines:L,eta,reached};
+}
+
+const sorted=()=>[...D().entries.values()].sort((a,b)=>a.d<b.d?-1:1);
+function series(k){return sorted().map(e=>({x:dn(e.d),y:k in MSN?e.m?.[k]:e[k]})).filter(p=>typeof p.y==='number'&&isFinite(p.y))}
+function avg7(pts){const out=[];let j=0,sum=0;for(let i=0;i<pts.length;i++){sum+=pts[i].y;while(pts[j].x<pts[i].x-6){sum-=pts[j].y;j++}out.push({x:pts[i].x,y:sum/(i-j+1)})}return out}
+function at(pts,x){let v=null;for(const p of pts){if(p.x<=x)v=p;else break}return v}
+function nearest(pts,x,max=3){let b=null;for(const p of pts){const d=Math.abs(p.x-x);if(d<=max&&(!b||d<Math.abs(b.x-x)))b=p}return b}
+function phaseOf(x){let f=null;for(const p of D().phases){const a=dn(p.start),b=p.end?dn(p.end):1e9;if(x>=a&&x<=b&&(!f||a>=dn(f.start)))f=p}return f}
+const mean=a=>a.length?a.reduce((s,q)=>s+q.y,0)/a.length:null;
+function goalMarks(k){return (D().goals||[]).filter(g=>g.k===k).map(g=>({g,i:goalInfo(g)}))}
+function extFor(keys){
+  const t=T();let e=0;
+  for(const k of keys)for(const {g,i} of goalMarks(k)){if(i.reached)continue;if(g.date)e=Math.max(e,dn(g.date)-t);if(i.eta)e=Math.max(e,i.eta-t)}
+  return e>0?Math.min(Math.min(365,Math.max(120,S.range||365)),e)+10:0;
+}
+function xr(keys=[]){const t=T(),x1=t+extFor(keys);if(S.range)return [t-S.range+1,x1];const xs=[...sorted().map(e=>dn(e.d)),...D().phases.map(p=>dn(p.start))];return [xs.length?Math.min(...xs):t-30,x1]}
+
+function nice(r){const p=10**Math.floor(Math.log10(r));const f=r/p;return (f<1.5?1:f<3?2:f<7?5:10)*p}
+function xticks(x0,x1,narrow){
+  const span=x1-x0,out=[];
+  if(span<=45){const st=narrow?14:7;for(let t=x1;t>=x0;t-=st)out.unshift({t,l:fd(t)});return out}
+  const every=span<=200?(narrow?2:1):span<=420?(narrow?3:2):(narrow?6:3);
+  const d0=new Date(x0*864e5);let y=d0.getUTCFullYear(),mo=d0.getUTCMonth()+1,i=0;
+  for(;;){if(mo>11){mo=0;y++}const t=Math.round(Date.UTC(y,mo,1)/864e5);if(t>x1)break;if(i%every===0)out.push({t,l:MES[mo]+(mo===0?' '+y:'')});i++;mo++}
+  return out;
+}
+
+function chart(svg,o){
+  svg._o=o;const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const narrow=W<520,m={l:46,r:14,t:24,b:24},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const {x0,x1}=o,span=Math.max(1,x1-x0+1),X=x=>m.l+(x-x0)/span*iw;
+  Object.assign(o,{m,iw,span,X});
+  let bands='';
+  for(const p of D().phases){const a=Math.max(dn(p.start),x0),b=Math.min(p.end?dn(p.end):T(),x1);if(b<a)continue;const xa=X(a),xb=X(b+1),c=PH[p.type]?.c||'var(--off)';
+    bands+=`<rect x="${xa}" y="${m.t}" width="${xb-xa}" height="${ih}" style="fill:${c};opacity:.1"/><line x1="${xa}" x2="${xa}" y1="${m.t-18}" y2="${m.t+ih}" style="stroke:${c};opacity:.6"/>`;
+    if(xb-xa>(narrow?58:74))bands+=`<text x="${xa+5}" y="${m.t-7}" class="pl" style="fill:${c}">${esc(PH[p.type]?.n)}</text>`}
+  const vals=[];
+  for(const s of [...(o.lines||[]),...(o.dots||[]),...(o.bars||[])])for(const p of s.pts)if(p.x>=x0&&p.x<=x1)vals.push(p.y);
+  for(const t of o.targets||[])if(t.b>=x0&&t.a<=x1)vals.push(t.y);
+  if(vals.length)for(const q of o.goals||[])vals.push(q.g.to);
+  if(!vals.length){o.X=null;svg.innerHTML=bands+`<text x="${W/2}" y="${m.t+ih/2}" text-anchor="middle" class="em">Sin datos en este rango</text>`;return}
+  let lo=Math.min(...vals),hi=Math.max(...vals);
+  if(o.zero){lo=0;hi*=1.08}else{const pd=(hi-lo)*.12||1;lo-=pd;hi+=pd}
+  const st=nice((hi-lo)/(H<240?3:5));lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;
+  const Y=y=>m.t+ih-(y-lo)/(hi-lo)*ih;o.Y=Y;
+  let ax='';
+  for(let v=lo;v<=hi+st/2;v+=st){const y=Y(v);ax+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${y}" y2="${y}" class="gl"/><text x="${m.l-6}" y="${y+4}" text-anchor="end" class="tk">${esc(nf(v,st<1?1:0))}</text>`}
+  for(const k of xticks(x0,x1,narrow)){const x=X(k.t);if(x<m.l+12||x>m.l+iw-12)continue;ax+=`<text x="${x}" y="${H-6}" text-anchor="middle" class="tk">${esc(k.l)}</text>`}
+  const cid='c'+svg.id;let mk=`<clipPath id="${cid}"><rect x="${m.l}" y="0" width="${iw}" height="${H}"/></clipPath><g clip-path="url(#${cid})">`;
+  for(const b of o.bars||[]){const bw=Math.max(1.5,iw/span*.72);for(const p of b.pts)if(p.x>=x0&&p.x<=x1){const y=Y(p.y);mk+=`<rect x="${X(p.x+.5)-bw/2}" y="${y}" width="${bw}" height="${Math.max(0,Y(lo)-y)}" style="fill:${b.c(p)};opacity:.5"/>`}}
+  for(const t of o.targets||[]){const a=Math.max(t.a,x0),b=Math.min(t.b,x1);if(b<a)continue;mk+=`<line x1="${X(a)}" x2="${X(b+1)}" y1="${Y(t.y)}" y2="${Y(t.y)}" class="tg" style="stroke:${t.c}"/>`}
+  for(const d of o.dots||[])for(const p of d.pts)if(p.x>=x0&&p.x<=x1)mk+=`<circle cx="${X(p.x+.5)}" cy="${Y(p.y)}" r="${d.r||2.6}" style="fill:var(--ink);opacity:${d.o||.3}"/>`;
+  for(const l of o.lines||[]){const ps=l.pts.filter(p=>p.x>=x0-8&&p.x<=x1+1);if(ps.length<2)continue;mk+=`<path d="M${ps.map(p=>X(p.x+.5).toFixed(1)+','+Y(p.y).toFixed(1)).join('L')}" class="ln" style="stroke:${l.c||'var(--ink)'};stroke-width:${l.w||2.5}${l.dash?';stroke-dasharray:6 5':''}"/>`}
+  const t=T();let gl='';
+  if(x1>t){const xt=X(t+1);mk+=`<line x1="${xt}" x2="${xt}" y1="${m.t}" y2="${m.t+ih}" class="td"/>`;gl+=`<text x="${xt+5}" y="${m.t+ih-6}" class="tdl">hoy</text>`}
+  for(const {g,i} of o.goals||[]){
+    const y=Y(g.to),u=GU[g.k]||'';
+    mk+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${y}" y2="${y}" class="gm"/>`;
+    if(i.cur&&i.eta&&!i.reached)mk+=`<line x1="${X(i.cur.x+.5)}" y1="${Y(i.cur.y)}" x2="${X(i.eta+.5)}" y2="${y}" class="gp"/>`;
+    if(g.date){const dx=dn(g.date);if(dx>=x0&&dx<=x1)mk+=`<path d="M${X(dx+.5)},${y-7}l7,7l-7,7l-7,-7z" class="gd"/>`}
+    gl+=`<text x="${m.l+6}" y="${y-7}" class="gt">Meta ${esc(nf(g.to))} ${u}${i.reached?' · alcanzada':i.eta&&i.eta<=x1?' · aprox. '+esc(fd(i.eta)):''}</text>`;
+  }
+  mk+='</g>'+gl;
+  const p=o.end;
+  if(p&&p.x>=x0&&p.x<=x1){const x=X(p.x+.5),y=Y(p.y),rt=x>m.l+iw-70;mk+=`<circle cx="${x}" cy="${y}" r="4.5" class="ed"/><text x="${rt?x-9:x+9}" y="${y<m.t+24?y+22:y-10}" text-anchor="${rt?'end':'start'}" class="ev">${esc(o.endTxt)}</text>`}
+  mk+=`<line class="hl" x1="0" x2="0" y1="${m.t}" y2="${m.t+ih}" style="display:none"/>`;
+  svg.innerHTML=bands+ax+mk;
+}
+function hover(svg){
+  const tip=svg.parentNode.querySelector('.tip');
+  const hide=()=>{tip.hidden=true;const hl=svg.querySelector('.hl');if(hl)hl.style.display='none'};
+  svg.addEventListener('pointermove',e=>{
+    const o=svg._o;if(!o||!o.X||!o.tip)return hide();
+    const r=svg.getBoundingClientRect(),px=e.clientX-r.left,day=Math.floor(o.x0+(px-o.m.l)/o.iw*o.span),res=o.tip(day);
+    const hl=svg.querySelector('.hl');if(!res||!hl)return hide();
+    const x=o.X(res.x+.5);hl.setAttribute('x1',x);hl.setAttribute('x2',x);hl.style.display='';
+    tip.innerHTML=res.lines.map((l,i)=>i?`<div>${esc(l)}</div>`:`<b>${esc(l)}</b>`).join('');tip.hidden=false;
+    const tw=tip.offsetWidth;tip.style.left=(x+14+tw>r.width?Math.max(0,x-14-tw):x+14)+'px';
+  });
+  svg.addEventListener('pointerleave',hide);
+}
+
+function drawW(){
+  const [x0,x1]=xr(['w']),w=series('w'),wa=avg7(w),last=wa.filter(p=>p.x<=x1).at(-1);
+  chart($('#wsv'),{x0,x1,goals:goalMarks('w'),dots:[{pts:w}],lines:[{pts:wa}],end:last,endTxt:last?nf(last.y)+' kg':'',
+    tip:d=>{const p=nearest(w,d);if(!p)return null;const a=wa.find(q=>q.x===p.x),ph=phaseOf(p.x);return {x:p.x,lines:[fdy(p.x),'Peso '+nf(p.y)+' kg','Media 7 días '+nf(a?.y)+' kg',ph?PH[ph.type].n:'Sin fase']}}});
+  const cur=phaseOf(T());let h='Peso';
+  if(wa.length>1){
+    if(cur){const a=dn(cur.start),inn=w.filter(p=>p.x>=a);if(inn.length>1){const d=mean(inn.slice(-3))-mean(inn.slice(0,3));h=`Peso: ${sg(d)} kg en ${PH[cur.type].n.toLowerCase()} (${Math.max(1,Math.round((T()-a+1)/7))} sem)`}}
+    else{const inr=wa.filter(p=>p.x>=x0);if(inr.length>1)h=`Peso: ${sg(inr.at(-1).y-inr[0].y)} kg en el rango`}
+  }
+  $('#wh').textContent=h;
+}
+function drawK(){
+  const [x0,x1]=xr(['w']),k=series('kcal'),ka=avg7(k),pr=series('p');
+  const pc=p=>{const ph=phaseOf(p.x);return ph?PH[ph.type].c:'var(--off)'};
+  const targets=D().phases.filter(p=>p.kcal>0).map(p=>({a:dn(p.start),b:p.end?dn(p.end):T(),y:p.kcal,c:PH[p.type]?.c||'var(--off)'}));
+  chart($('#ksv'),{x0,x1,zero:true,bars:[{pts:k,c:pc}],lines:[{pts:ka,w:2}],targets,
+    tip:d=>{const p=nearest(k,d,1);if(!p)return null;const a=ka.find(q=>q.x===p.x),pp=pr.find(q=>q.x===p.x),ph=phaseOf(p.x);const l=[fdy(p.x),nf(p.y,0)+' kcal','Media 7 días '+nf(a?.y,0)];if(pp)l.push('Proteína '+nf(pp.y,0)+' g');if(ph?.kcal)l.push('Objetivo '+nf(ph.kcal,0));return {x:p.x,lines:l}}});
+}
+function drawM(){
+  const k=S.metric,[x0,x1]=xr([k]),pts=series(k),last=pts.filter(p=>p.x<=x1).at(-1);
+  chart($('#msv'),{x0,x1,goals:goalMarks(k),dots:[{pts,r:3.5,o:.9}],lines:[{pts,w:2.5}],end:last,endTxt:last?nf(last.y)+' cm':'',
+    tip:d=>{const p=nearest(pts,d,4);if(!p)return null;const ph=phaseOf(p.x);return {x:p.x,lines:[fdy(p.x),MSN[k]+' '+nf(p.y)+' cm',ph?PH[ph.type].n:'Sin fase']}}});
+}
+
+function drawC(){
+  const [x0,x1]=xr(['bf']),c=comp(),meth=prof().method||'navy',pick=k=>c.filter(q=>q[k]!=null).map(q=>({x:q.x,y:q[k]}));
+  const sel=pick('bf'),last=sel.filter(q=>q.x<=x1).at(-1),lines=[{pts:sel,w:2.5}];
+  if(meth!=='ymca')lines.push({pts:pick('y'),c:'var(--mute)',w:1.5,dash:1});
+  if(meth!=='navy')lines.push({pts:pick('n'),c:'var(--mute)',w:1.5,dash:1});
+  chart($('#csv'),{x0,x1,goals:goalMarks('bf'),dots:[{pts:sel,r:3.5,o:.9}],lines,end:last,endTxt:last?nf(last.y)+' %':'',
+    tip:d=>{const q=nearest(c,d,4);if(!q)return null;const l=[fdy(q.x)];if(q.n!=null)l.push('US Navy '+nf(q.n)+' %');if(q.y!=null)l.push('YMCA '+nf(q.y)+' %');if(q.lean!=null)l.push('Magra '+nf(q.lean)+' kg · grasa '+nf(q.fat)+' kg');return {x:q.x,lines:l}}});
+}
+function renderComp(){
+  const p=real.prof,ae=document.activeElement;
+  if(ae!==$('#c_s'))$('#c_s').value=p.sex||'';if(ae!==$('#c_h'))$('#c_h').value=p.h||'';if(ae!==$('#c_m'))$('#c_m').value=p.method||'navy';
+  const pp=prof(),need=p.sex==='f'?['cuello','cintura','cadera']:p.sex==='m'?['cuello','abdomen']:[];
+  for(const [k] of MS)$('#nd_'+k).hidden=!need.includes(k);
+  const guide=pp.sex==='f'?'Mujer: mide cuello, cintura (parte más estrecha) y cadera (parte más ancha de los glúteos).':'Hombre: mide cuello y abdomen a la altura del ombligo.';
+  $('#c_i').textContent=!pp.sex||!pp.h?'Indica sexo y altura para calcular.':useSample()&&!p.h?'Ejemplo calculado para un hombre de 178 cm.':!comp().length?'Faltan medidas. '+guide:guide;
+  drawC();
+  const c=comp().filter(q=>q.bf!=null),L=c.at(-1),cur=phaseOf(T()),F=cur?c.find(q=>q.x>=dn(cur.start)):c[0];
+  const d=k=>L&&F&&L.x>F.x&&L[k]!=null&&F[k]!=null?L[k]-F[k]:null,sfx=cur?' en la fase':' desde el inicio';
+  const rows=[['% grasa',L,'bf','%'],['Masa grasa',L,'fat','kg'],['Masa magra',L,'lean','kg']];
+  const cat=L?aceCat(L.bf,pp.sex):null;
+  $('#cs').innerHTML=rows.map(([n,l,k,u])=>`<div><span>${n}</span><b>${l?.[k]!=null?esc(nf(l[k])):'—'}<small>${u}</small></b><em>${d(k)!=null?esc(sg(d(k))+' '+(u==='%'?'puntos':u)+sfx):''}</em></div>`).join('')
+    +`<div><span>Categoría (ACE)</span><b style="font-size:24px">${cat?esc(cat.n):'—'}</b><em>${cat?esc(cat.range+' en '+(pp.sex==='f'?'mujeres':'hombres')):''}</em></div>`;
+  $('#ch').textContent=L?'Grasa estimada: '+nf(L.bf)+' %'+(d('bf')!=null?' ('+sg(d('bf'))+' puntos'+sfx+')':''):'Composición corporal estimada';
+  const ps=[...D().phases].sort((a,b)=>a.start<b.start?1:-1);
+  $('#ct tbody').innerHTML=ps.map(ph=>{
+    const a=dn(ph.start),b=ph.end?dn(ph.end):T(),q=c.filter(z=>z.x>=a&&z.x<=b&&z.lean!=null),f=q[0],l=q.at(-1),ok=q.length>1;
+    const df=ok?l.fat-f.fat:null,dl=ok?l.lean-f.lean:null;
+    const sh=!ok?'—':df*dl<0?'Recomposición':Math.abs(df+dl)<.5?'—':nf(dl/(df+dl)*100,0)+' %';
+    return `<tr><td data-l="Fase"><span><span class="dot" style="background:${PH[ph.type].c}"></span>${esc(PH[ph.type].n)} <span style="color:var(--mute);font-size:13px">${esc(fd(a))}</span></span></td><td class="n" data-l="% grasa ini → fin">${ok?nf(f.bf)+' → '+nf(l.bf):'—'}</td><td class="n" data-l="Δ masa grasa">${ok?sg(df)+' kg':'—'}</td><td class="n" data-l="Δ masa magra">${ok?sg(dl)+' kg':'—'}</td><td class="n" data-l="Parte magra del cambio">${sh}</td></tr>`}).join('')||'<tr><td colspan="5" style="color:var(--mute)">Añade fases para ver el desglose por fase.</td></tr>';
+}
+function renderGoals(){
+  const gs=D().goals||[],live=!useSample();
+  $('#gl').innerHTML=gs.length?gs.map(g=>{const i=goalInfo(g),u=GU[g.k]||'';
+    return `<article class="goal"><h3>${esc(GN[g.k]||g.k)} → ${esc(nf(g.to))} ${u}</h3><div class="big">${i.cur?esc(nf(i.cur.y)):'—'}<small>${u} ahora</small></div><div class="gbar" role="progressbar" aria-label="Progreso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(i.prog*100)}"><span style="width:${i.prog*100}%"></span></div><div class="gl2"><span>Inicio ${i.from!=null?esc(nf(i.from)):'—'}</span><span>${Math.round(i.prog*100)} %</span><span>Meta ${esc(nf(g.to))}</span></div>${i.lines.map((l,j)=>`<p${j===0?' class="ok"':''}>${esc(l)}</p>`).join('')}${live?`<div class="act"><button type="button" data-ge="${esc(g.id)}">Editar</button><button type="button" data-gd="${esc(g.id)}">Borrar</button></div>`:''}</article>`}).join(''):'<p class="emp">Aún no tienes metas. Añade una: peso, % de grasa, masa magra o cualquier perímetro.</p>';
+}
+/* ---------- calculadora de calorías ---------- */
+const RATES={def:[[.25,'−0,25 % del peso por semana · muy suave'],[.5,'−0,5 % por semana · moderado'],[.75,'−0,75 % por semana'],[1,'−1 % por semana · agresivo']],vol:[[.25,'+0,25 % del peso por mes · avanzado'],[.5,'+0,5 % por mes · intermedio'],[1,'+1 % por mes · principiante'],[1.5,'+1,5 % por mes · rápido']],off:[[0,'Mantenimiento']]};
+const r10=v=>Math.round(v/10)*10;
+function adaptive(){
+  const t=T(),k=series('kcal').filter(p=>p.x>t-28&&p.x<=t),sl=trend(avg7(series('w')));
+  if(k.length<14||sl==null)return null;
+  const m=mean(k);return {tdee:m-sl*7700,m,sl,n:k.length};
+}
+function calc(){
+  const p=prof(),age=ageNow(p),sex=p.sex,h=p.h,act=p.act||1.55;
+  const wAuto=avg7(series('w')).at(-1)?.y,bfAuto=comp().filter(q=>q.bf!=null).at(-1)?.bf;
+  const w=S.kw??wAuto,bf=S.kb??bfAuto,ffm=w&&bf!=null?w*(1-bf/100):null,ad=adaptive();
+  const F=[
+    ['ad','Tus datos (adaptativo)','Tu gasto real según peso y calorías registradas',null,ad?ad.tdee:null,'Necesita 14 días con calorías y pesajes en las últimas 4 semanas'],
+    ['mif','Mifflin-St Jeor','Población general',sex&&h&&age&&w?10*w+6.25*h-5*age+(sex==='m'?5:-161):null,null,'Necesita sexo, edad, altura y peso'],
+    ['hb','Harris-Benedict (rev. 1984)','Población general, clásica',sex&&h&&age&&w?(sex==='m'?88.362+13.397*w+4.799*h-5.677*age:447.593+9.247*w+3.098*h-4.33*age):null,null,'Necesita sexo, edad, altura y peso'],
+    ['km','Katch-McArdle','Si conoces tu % de grasa',ffm?370+21.6*ffm:null,null,'Necesita % de grasa'],
+    ['cun','Cunningham','Personas activas y deportistas',ffm?500+22*ffm:null,null,'Necesita % de grasa'],
+    ['tf','Tinsley (masa magra)','Entrenamiento de fuerza',ffm?25.9*ffm+284:null,null,'Necesita % de grasa'],
+    ['tw','Tinsley (peso)','Entrenamiento de fuerza, sin % de grasa',w?24.8*w+10:null,null,'Necesita peso']
+  ].map(([id,n,use,bmr,tdee,miss])=>({id,n,use,bmr,tdee:tdee??(bmr!=null?bmr*act:null),miss}));
+  const has=id=>F.find(f=>f.id===id).tdee!=null;
+  const rec=has('ad')?'ad':ffm&&act>=1.55?'tf':ffm?'km':has('mif')?'mif':has('tw')?'tw':null;
+  const recWhy={ad:'mide tu gasto real en vez de estimarlo',tf:'usa tu masa magra y está validada en personas que entrenan fuerza',km:'usa tu masa magra',mif:'es la más precisa en población general cuando no hay % de grasa',tw:'es la única disponible con tus datos'}[rec];
+  const ph=S.kph||phaseOf(T())?.type||'def',rates=RATES[ph],rate=rates.some(r=>r[0]===S.kr)?S.kr:rates[ph==='off'?0:1][0];
+  const adj=!w?0:ph==='def'?-rate/100*w*7700/7:ph==='vol'?rate/100*w*7700/30:0;
+  for(const f of F)f.stage=f.tdee!=null?r10(f.tdee+adj):null;
+  const sel=F.find(f=>f.id===p.fx&&f.tdee!=null)||F.find(f=>f.id===rec)||null;
+  return {p,age,act,w,wAuto,bf,bfAuto,ffm,ad,F,rec,recWhy,ph,rate,adj,sel};
+}
+function renderCalc(){
+  const c=calc(),p=real.prof,ae=document.activeElement,set=(id,v)=>{if(ae!==$(id))$(id).value=v};
+  set('#k_s',p.sex||'');set('#k_h',p.h||'');set('#k_a',p.age?ageNow(p):'');set('#k_act',String(p.act||1.55));
+  set('#k_ph',c.ph);$('#k_r').innerHTML=RATES[c.ph].map(([v,l])=>`<option value="${v}"${v===c.rate?' selected':''}>${esc(l)}</option>`).join('');$('#k_r').disabled=c.ph==='off';
+  $('#k_wh').textContent=c.wAuto?'Vacío = media de 7 días: '+nf(c.wAuto)+' kg':'Sin pesajes: escríbelo';
+  $('#k_bh').textContent=c.bfAuto!=null?'Vacío = estimado en Composición corporal: '+nf(c.bfAuto)+' %':'Opcional: activa Katch-McArdle, Cunningham y Tinsley (masa magra)';
+  const sample=useSample()&&!(p.sex&&p.h);
+  $('#k_m').textContent=sample?'Ejemplo: hombre de 178 cm y 30 años. Escribe tus datos para calcular los tuyos.':!c.age&&c.p.sex?'Añade tu edad para Mifflin-St Jeor y Harris-Benedict.':'';
+  const PN={def:'Definición',vol:'Volumen',off:'Off season'};
+  $('#k_lbl').textContent='Punto de partida · '+PN[c.ph];
+  const s=c.sel;
+  if(!s){$('#k_big').innerHTML='—';$('#k_e1').textContent='Indica al menos tu peso (o regístralo) para calcular.';for(const id of ['#k_e2','#k_e3','#k_w2'])$(id).textContent='';$('#kt tbody').innerHTML='';$('#k_apply').hidden=true;$('#k_new').disabled=true;return}
+  $('#k_new').disabled=false;
+  $('#k_big').innerHTML=esc(nf(s.stage,0))+'<small>kcal/día</small>';
+  $('#k_e1').textContent='Mantenimiento '+nf(r10(s.tdee),0)+' kcal · '+(s.id==='ad'?'media de '+nf(c.ad.m,0)+' kcal en '+c.ad.n+' días con tendencia de '+sg(c.ad.sl*7,2)+' kg/sem':s.n+' × '+String(c.act).replace('.',',')+' de actividad');
+  $('#k_e2').textContent=c.ph==='off'?'Sin ajuste: mantener el peso.':(c.adj<0?'Déficit ':'Superávit ')+sg(r10(c.adj),0)+' kcal/día → '+(c.ph==='def'?sg(-c.rate/100*c.w,2)+' kg/semana':sg(c.rate/100*c.w,2)+' kg/mes')+' aprox.';
+  const av=c.F.filter(f=>f.stage!=null).map(f=>f.stage),pr=c.w?[1.6,2.2].map(g=>Math.round(g*c.w/5)*5):null;
+  $('#k_e3').textContent=(av.length>1?'Las fórmulas disponibles van de '+nf(Math.min(...av),0)+' a '+nf(Math.max(...av),0)+' kcal. ':'')+(pr?'Proteína orientativa (1,6–2,2 g/kg): '+pr[0]+'–'+pr[1]+' g/día.':'');
+  const basal=s.bmr??c.F.find(f=>f.id===c.rec&&f.bmr!=null)?.bmr??c.F.find(f=>f.bmr!=null)?.bmr;
+  const floor=(c.p.sex==='f'?1200:1500);
+  $('#k_w2').textContent=basal&&s.stage<basal?'Está por debajo de tu metabolismo basal estimado ('+nf(r10(basal),0)+' kcal): considera un ritmo más lento.':s.stage<floor?'Está por debajo de '+floor+' kcal: considera un ritmo más lento.':'';
+  $('#kt tbody').innerHTML=c.F.map(f=>{const ok=f.tdee!=null;return `<tr data-fx="${f.id}" class="${ok?'':'na'}${f===s?' on':''}" ${ok?'tabindex="0"':''}><th>${esc(f.n)}${f.id===c.rec?'<span class="rec">Recomendada</span>':''}<small>${esc(ok?f.use+(f.id===c.rec&&c.recWhy?': '+c.recWhy:''):f.miss)}</small></th><td class="n">${f.bmr!=null?nf(r10(f.bmr),0):'—'}</td><td class="n">${ok?nf(r10(f.tdee),0):'—'}</td><td class="n"><b>${ok?nf(f.stage,0):'—'}</b></td></tr>`}).join('');
+  const cur=phaseOf(T());
+  $('#k_apply').hidden=useSample()||!cur||cur.type!==c.ph;
+  if(cur)$('#k_apply').textContent='Usar en la fase actual ('+nf(s.stage,0)+' kcal)';
+}
+function renderHead(){
+  const cur=phaseOf(T()),c=$('#curph');
+  if(cur){c.className='chip ph';c.style.background=PH[cur.type].c;c.textContent=PH[cur.type].n+' · semana '+(Math.floor((T()-dn(cur.start))/7)+1)}
+  else{c.className='chip';c.style.background='';c.textContent='Sin fase activa'}
+  $('#note').hidden=!useSample();
+}
+function renderKpi(){
+  const t=T(),w=series('w'),wa=avg7(w),L=wa.at(-1),P=L?at(wa,L.x-7):null;
+  const dw=L&&P&&P.x<L.x?L.y-P.y:null,rate=dw!=null?dw*7/(L.x-P.x):null;
+  const k=avg7(series('kcal')),KL=k.at(-1),cur=phaseOf(t);
+  const c=series('cintura'),CL=c.at(-1),C0=cur?c.find(p=>p.x>=dn(cur.start)):c[0];
+  const rows=[
+    ['Peso · media 7 días',L?nf(L.y):'—','kg',dw!=null?sg(dw)+' kg vs. semana anterior':'Sin pesajes aún'],
+    ['Ritmo semanal',rate!=null?sg(rate,2):'—','kg/sem',rate!=null&&L?sg(rate/L.y*100,2)+' % del peso corporal':'Necesita 2 semanas de datos'],
+    ['Calorías · media 7 días',KL?nf(KL.y,0):'—','kcal',KL&&cur?.kcal?sg(KL.y-cur.kcal,0)+' vs. objetivo de '+nf(cur.kcal,0):KL?'Sin objetivo en la fase':'Sin registros'],
+    ['Cintura · última',CL?nf(CL.y):'—','cm',CL&&C0&&CL.x>C0.x?sg(CL.y-C0.y)+' cm '+(cur?'en la fase':'desde el inicio'):CL?'medida el '+fd(CL.x):'Sin medidas']
+  ];
+  const bf=comp().filter(q=>q.bf!=null),BL=bf.at(-1),B0=cur?bf.find(q=>q.x>=dn(cur.start)):bf[0];
+  rows.push(['% grasa · estimado',BL?nf(BL.bf):'—','%',BL&&B0&&BL.x>B0.x?sg(BL.bf-B0.bf)+' puntos '+(cur?'en la fase':'desde el inicio'):BL?'medido el '+fd(BL.x):'Configura sexo y altura']);
+  $('#kpis').innerHTML=rows.map(r=>`<div class="kpi"><span>${esc(r[0])}</span><b>${esc(r[1])}<small>${esc(r[2])}</small></b><em>${esc(r[3])}</em></div>`).join('');
+}
+function renderM(){
+  drawM();
+  const t=T(),cur=phaseOf(t),base=S.cmp==='phase'?(cur?dn(cur.start):-1e9):S.cmp==='4w'?t-28:-1e9;
+  const rows=MS.map(([k,n])=>{const pts=series(k),f=pts.find(p=>p.x>=base),l=pts.at(-1);return {k,n,f,l,d:f&&l&&l.x>f.x?l.y-f.y:null}});
+  const mx=Math.max(.1,...rows.map(r=>Math.abs(r.d||0)));
+  let html=rows.map(r=>{const w=r.d?Math.abs(r.d)/mx*50:0,pos=r.d>0;const bar=r.d?`<span style="${pos?'left':'right'}:50%;width:${w}%;background:${pos?'var(--vol)':'var(--def)'}"></span>`:'';
+    return `<tr data-k="${r.k}" class="${r.k===S.metric?'on':''}" tabindex="0"><th>${esc(r.n)}</th><td class="n">${r.f?nf(r.f.y):'—'}<small>${r.f?fd(r.f.x):''}</small></td><td class="n">${r.l?nf(r.l.y):'—'}<small>${r.l?fd(r.l.x):''}</small></td><td class="n">${r.d!=null?sg(r.d):'—'}</td><td class="bar"><div class="track">${bar}</div></td></tr>`}).join('');
+  const both=sorted().filter(e=>e.m?.cintura&&e.m?.cadera);
+  if(both.length){const l=both.at(-1),f=both.find(e=>dn(e.d)>=base)||l;html+=`<tr><th>Cintura / cadera</th><td class="n">${nf(f.m.cintura/f.m.cadera,2)}</td><td class="n">${nf(l.m.cintura/l.m.cadera,2)}</td><td class="n">${l!==f?sg(l.m.cintura/l.m.cadera-f.m.cintura/f.m.cadera,2):'—'}</td><td></td></tr>`}
+  $('#mt tbody').innerHTML=html;
+}
+function phStats(p){
+  const a=dn(p.start),b=p.end?dn(p.end):T(),inn=k=>series(k).filter(q=>q.x>=a&&q.x<=b);
+  const w=inn('w'),w0=mean(w.slice(0,3)),w1=mean(w.slice(-3)),wk=(b-a+1)/7,dw=w.length>1?w1-w0:null;
+  const c=inn('cintura');
+  return {a,b,wk,w0,w1,dw,rate:dw!=null&&w.length>1?dw/Math.max(1,(w.at(-1).x-w[0].x)/7):null,km:mean(inn('kcal')),dc:c.length>1?c.at(-1).y-c[0].y:null};
+}
+function renderPhases(){
+  const ps=[...D().phases].sort((a,b)=>a.start<b.start?-1:1),t=T(),live=!useSample();
+  if(!ps.length){$('#tl').innerHTML='';$('#tlx').innerHTML='<span>Aún no hay fases. Añade la primera abajo.</span>';$('#pt tbody').innerHTML='';return}
+  const a0=dn(ps[0].start),b0=Math.max(t,...ps.map(p=>p.end?dn(p.end):t)),sp=b0-a0+1;
+  $('#tl').innerHTML=ps.map(p=>{const a=dn(p.start),b=p.end?dn(p.end):t;return `<div style="left:${(a-a0)/sp*100}%;width:${(b-a+1)/sp*100}%;background:${PH[p.type]?.c}" title="${esc(PH[p.type]?.n)}">${esc(PH[p.type]?.n)}<small>${Math.round((b-a+1)/7)} sem</small></div>`}).join('')+`<div class="now" style="left:${(t-a0+.5)/sp*100}%" title="Hoy"></div>`;
+  $('#tlx').innerHTML=`<span>${esc(fdy(a0))}</span><span>Hoy · ${esc(fd(t))}</span>`;
+  $('#pt tbody').innerHTML=ps.slice().reverse().map(p=>{const s=phStats(p);
+    return `<tr><td data-l="Fase"><span><span class="dot" style="background:${PH[p.type]?.c}"></span><b>${esc(PH[p.type]?.n)}</b>${p.note?`<span class="note">${esc(p.note)}</span>`:''}</span></td><td data-l="Fechas">${esc(fd(s.a))} – ${p.end?esc(fdy(s.b)):'en curso'}</td><td class="n" data-l="Semanas">${nf(s.wk,1)}</td><td class="n" data-l="Peso ini → fin">${s.w0!=null?nf(s.w0)+' → '+nf(s.w1):'—'}</td><td class="n" data-l="Cambio">${s.dw!=null?sg(s.dw)+' kg':'—'}</td><td class="n" data-l="kg/sem">${sg(s.rate,2)}</td><td class="n" data-l="kcal media">${s.km?nf(s.km,0):'—'}${p.kcal?`<small style="display:block;color:var(--mute)">obj. ${nf(p.kcal,0)}</small>`:''}</td><td class="n" data-l="Δ cintura">${s.dc!=null?sg(s.dc)+' cm':'—'}</td><td class="act">${live?`<button type="button" data-pe="${esc(p.id)}">Editar</button><button type="button" data-pd="${esc(p.id)}">Borrar</button>`:''}</td></tr>`}).join('');
+}
+function renderHist(){
+  const all=sorted().reverse(),live=!useSample();
+  $('#hc').textContent=all.length?all.length+' registros'+(live?'':' de ejemplo'):'';
+  $('#ht tbody').innerHTML=all.length?all.slice(0,S.histN).map(e=>{const x=dn(e.d),ph=phaseOf(x);
+    return `<tr><td data-l="Fecha" style="white-space:nowrap">${esc(fdy(x))}</td><td data-l="Fase">${ph?`<span class="dot" style="background:${PH[ph.type].c}"></span>${esc(PH[ph.type].n)}`:'—'}</td><td class="n" data-l="Peso">${e.w!=null?nf(e.w):''}</td><td class="n" data-l="kcal">${e.kcal!=null?nf(e.kcal,0):''}</td><td class="n" data-l="Prot.">${e.p!=null?nf(e.p,0):''}</td><td class="n" data-l="Cintura">${e.m?.cintura!=null?nf(e.m.cintura):''}</td><td data-l="Nota">${esc(e.note||'')}</td><td class="act">${live?`<button type="button" data-ee="${e.d}">Editar</button><button type="button" data-ed="${e.d}">Borrar</button>`:''}</td></tr>`}).join(''):'<tr><td colspan="8" style="color:var(--mute)">Sin registros todavía. Usa el formulario para guardar el primero.</td></tr>';
+  $('#more').hidden=all.length<=S.histN;
+}
+function renderRange(){$('#rng').innerHTML=RANGES.map(([v,l])=>`<button type="button" data-r="${v}" aria-pressed="${S.range===v}">${l}</button>`).join('')}
+function renderAll(){CC=null;renderHead();renderRange();renderKpi();renderGoals();drawW();drawK();renderM();renderComp();renderCalc();renderPhases();renderHist()}
+
+/* ---------- guardado ---------- */
+let col=null;const chains=new Map();
+function status(k,e){
+  const t={loading:'Conectando…',ok:'Guardado en tu cuenta · privado',cache:'Sincronizando…',slow:'Sin conexión con el servidor todavía',local:'Guardado en este teléfono',err:'No se pudo guardar'+(e?.code?' ('+e.code+')':'')}[k];
+  $('#sync').textContent=t;
+}
+function saveLocal(){setTimeout(()=>{try{renderBk()}catch(e){}},0);try{localStorage.setItem('bc_data',JSON.stringify({entries:[...real.entries.values()],phases:real.phases,prof:real.prof,goals:real.goals}));status('local')}catch(e){status('err')}}
+function persistProf(){
+  if(S.mode!=='db')return saveLocal();
+  const body=JSON.parse(JSON.stringify({...real.prof,goals:real.goals}));chain('profile',()=>col.doc('profile').set(body));
+}
+function cleanProf(v){return {sex:v?.sex==='m'||v?.sex==='f'?v.sex:'',h:num(v?.h)>=100&&v.h<=250?v.h:0,method:['navy','ymca','avg'].includes(v?.method)?v.method:'navy',age:num(v?.age)>=14&&v.age<=100?Math.round(v.age):0,ageAt:okDate(v?.ageAt)?v.ageAt:'',act:[1.2,1.375,1.55,1.725,1.9].includes(v?.act)?v.act:1.55,fx:typeof v?.fx==='string'?v.fx.slice(0,8):''}}
+function cleanGoal(g){if(!g||!GN[g.k]||num(g.to)==null)return null;return {id:String(g.id||rid()).slice(0,40),k:g.k,to:g.to,date:okDate(g.date)?g.date:'',from:num(g.from),created:okDate(g.created)?g.created:''}}
+function chain(id,fn){const p=(chains.get(id)||Promise.resolve()).then(fn).then(()=>status('ok'),e=>{
+  if(e?.code==='invalid_argument'||e?.code==='not_granted'){$('#sync').textContent='Solo lectura';toast('No se guardó: para registrar tus datos necesitas acceso de Colaborador a esta página. Pídeselo a quien te la compartió.')}
+  else{status('err',e);toast('No se pudo guardar. Revisa tu conexión.')}});chains.set(id,p.catch(()=>{}))}
+function persistMonth(mk){
+  if(S.mode!=='db')return saveLocal();
+  const days={};for(const e of real.entries.values())if(e.d.slice(0,7)===mk)days[e.d]=e;
+  const ref=col.doc('m'+mk),body=JSON.parse(JSON.stringify({days}));
+  chain(ref.id,()=>Object.keys(days).length?ref.set(body):ref.delete());
+}
+function persistPhases(){
+  if(S.mode!=='db')return saveLocal();
+  const body=JSON.parse(JSON.stringify({list:real.phases}));chain('phases',()=>col.doc('phases').set(body));
+}
+const num=v=>typeof v==='number'&&isFinite(v)?v:undefined;
+function clean(d,e){const m={};for(const [k] of MS){const v=num(e?.m?.[k]);if(v!=null)m[k]=v}const o={d,m};const w=num(e.w),k=num(e.kcal),p=num(e.p);if(w!=null)o.w=w;if(k!=null)o.kcal=k;if(p!=null)o.p=p;if(typeof e.note==='string'&&e.note)o.note=e.note.slice(0,300);return o}
+const okDate=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s);
+function cleanPh(p){if(!p||!okDate(p.start)||!PH[p.type])return null;return {id:String(p.id||Math.random().toString(36).slice(2,10)).slice(0,40),type:p.type,start:p.start,end:okDate(p.end)?p.end:'',kcal:num(p.kcal)||0,note:typeof p.note==='string'?p.note.slice(0,200):''}}
+function loadLocal(){try{const v=JSON.parse(localStorage.getItem('bc_data')||'null');if(v){for(const e of v.entries||[])if(okDate(e?.d))real.entries.set(e.d,clean(e.d,e));real.phases=(v.phases||[]).map(cleanPh).filter(Boolean);real.prof=cleanProf(v.prof);real.goals=(v.goals||[]).map(cleanGoal).filter(Boolean)}}catch(e){}}
+
+/* ---------- formulario de registro ---------- */
+$('#mgrid').innerHTML=MS.map(([k,n])=>`<label>${esc(n)}<span class="need" id="nd_${k}" hidden> · % grasa</span><input id="f_m_${k}" type="number" step="0.1" min="0" max="300" inputmode="decimal"></label>`).join('');
+const msg=(id,t)=>{$(id).textContent=t};
+function fillForm(){
+  const d=$('#f_d').value,e=okDate(d)?real.entries.get(d):null;
+  $('#f_w').value=e?.w??'';$('#f_k').value=e?.kcal??'';$('#f_p').value=e?.p??'';$('#f_n').value=e?.note??'';
+  for(const [k] of MS)$('#f_m_'+k).value=e?.m?.[k]??'';
+  if(e&&Object.keys(e.m||{}).length)$('#fmd').open=true;
+  $('#f_s').textContent=e?'Actualizar registro':'Guardar registro';
+  $('#fh').textContent=e?'Editar registro':'Nuevo registro';
+  msg('#f_i',e?'Ya hay datos para este día; se actualizarán.':'');
+}
+const rd=(id,lo,hi)=>{const v=$(id).value.trim().replace(',','.');if(v==='')return undefined;const n=parseFloat(v);return isFinite(n)&&n>=lo&&n<=hi?n:NaN};
+$('#f_d').value=todayStr();
+$('#f_d').addEventListener('change',fillForm);
+$('#ef').addEventListener('submit',ev=>{
+  ev.preventDefault();const d=$('#f_d').value;if(!okDate(d))return msg('#f_m','Elige una fecha.');
+  const e={d,m:{}},w=rd('#f_w',20,400),k=rd('#f_k',0,15000),p=rd('#f_p',0,1000);
+  if(Number.isNaN(w))return msg('#f_m','El peso debe estar entre 20 y 400 kg.');
+  if(Number.isNaN(k))return msg('#f_m','Revisa las calorías.');
+  if(Number.isNaN(p))return msg('#f_m','Revisa la proteína.');
+  for(const [key,n] of MS){const v=rd('#f_m_'+key,1,300);if(Number.isNaN(v))return msg('#f_m','Revisa la medida de '+n.toLowerCase()+'.');if(v!==undefined)e.m[key]=Math.round(v*10)/10}
+  if(w!==undefined)e.w=Math.round(w*10)/10;if(k!==undefined)e.kcal=Math.round(k);if(p!==undefined)e.p=Math.round(p);
+  const note=$('#f_n').value.trim();if(note)e.note=note.slice(0,300);
+  if(e.w==null&&e.kcal==null&&e.p==null&&!Object.keys(e.m).length&&!e.note)return msg('#f_m','Escribe al menos un dato.');
+  real.entries.set(d,e);persistMonth(d.slice(0,7));renderAll();fillForm();msg('#f_m','Guardado · '+fdy(dn(d)));
+});
+
+/* ---------- fases ---------- */
+function resetPf(){$('#p_id').value='';$('#p_t').value='def';$('#p_a').value=todayStr();$('#p_b').value='';$('#p_k').value='';$('#p_n').value='';$('#pfh').textContent='Añadir fase';$('#p_c').hidden=true}
+$('#pf').addEventListener('submit',ev=>{
+  ev.preventDefault();const id=$('#p_id').value,a=$('#p_a').value,b=$('#p_b').value,k=rd('#p_k',0,15000);
+  if(!okDate(a))return msg('#p_m','Indica la fecha de inicio.');
+  if(b&&b<a)return msg('#p_m','El fin no puede ser anterior al inicio.');
+  if(Number.isNaN(k))return msg('#p_m','Revisa las calorías objetivo.');
+  const p={id:id||Math.random().toString(36).slice(2,10),type:$('#p_t').value,start:a,end:b||'',kcal:k?Math.round(k):0,note:$('#p_n').value.trim().slice(0,200)};
+  let extra='';
+  if(!id)for(const q of real.phases)if(!q.end&&q.start<a){q.end=ds(dn(a)-1);extra=' La fase anterior se cerró el '+fdy(dn(q.end))+'.'}
+  real.phases=real.phases.filter(q=>q.id!==p.id).concat(p).sort((x,y)=>x.start<y.start?-1:1);
+  persistPhases();resetPf();renderAll();msg('#p_m','Fase guardada.'+extra);
+});
+$('#p_c').addEventListener('click',()=>{resetPf();msg('#p_m','')});
+
+/* ---------- metas y perfil ---------- */
+$('#g_k').innerHTML=GM.map(([k,n,u])=>`<option value="${k}">${esc(n)} (${u})</option>`).join('');
+function resetGf(){$('#g_id').value='';$('#g_k').value='w';$('#g_v').value='';$('#g_d').value='';$('#g_c').hidden=true;$('#gfs').textContent='Añadir meta'}
+$('#gf').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  if(useSample())return msg('#g_m','Guarda primero algún registro tuyo; las metas se miden con tus datos.');
+  const id=$('#g_id').value,k=$('#g_k').value,v=rd('#g_v',.1,500),d=$('#g_d').value;
+  if(v===undefined||Number.isNaN(v))return msg('#g_m','Indica un valor objetivo válido.');
+  if(d&&d<=todayStr())return msg('#g_m','La fecha objetivo debe ser futura.');
+  const old=real.goals.find(g=>g.id===id);let from=old?.from,created=old?.created;
+  if(!old||old.k!==k){const cur=seriesOf(k).at(-1);if(!cur)return msg('#g_m','Aún no hay datos de '+GN[k].toLowerCase()+'.');from=Math.round(cur.y*10)/10;created=todayStr()}
+  const g={id:id||rid(),k,to:Math.round(v*10)/10,date:d||'',from,created};
+  real.goals=real.goals.filter(x=>x.id!==g.id).concat(g);persistProf();resetGf();renderAll();msg('#g_m','Meta guardada.');
+});
+$('#g_c').addEventListener('click',()=>{resetGf();msg('#g_m','')});
+for(const id of ['#c_s','#c_h','#c_m'])$(id).addEventListener('change',()=>{
+  const h=rd('#c_h',100,250);if(Number.isNaN(h))return msg('#c_i','La altura debe estar entre 100 y 250 cm.');
+  real.prof={...real.prof,sex:$('#c_s').value,h:h?Math.round(h*10)/10:0,method:$('#c_m').value};persistProf();renderAll();
+});
+
+/* ---------- calculadora: eventos ---------- */
+for(const id of ['#k_s','#k_h','#k_a','#k_act'])$(id).addEventListener('change',()=>{
+  const h=rd('#k_h',100,250),a=rd('#k_a',14,100);
+  if(Number.isNaN(h))return msg('#k_m','La altura debe estar entre 100 y 250 cm.');
+  if(Number.isNaN(a))return msg('#k_m','La edad debe estar entre 14 y 100 años.');
+  real.prof={...real.prof,sex:$('#k_s').value,h:h?Math.round(h*10)/10:0,age:a?Math.round(a):0,ageAt:a?todayStr():'',act:+$('#k_act').value};
+  persistProf();renderAll();
+});
+for(const id of ['#k_w','#k_b'])$(id).addEventListener('input',()=>{const w=rd('#k_w',20,400),b=rd('#k_b',3,60);S.kw=Number.isNaN(w)?undefined:w;S.kb=Number.isNaN(b)?undefined:b;renderCalc()});
+$('#k_ph').addEventListener('change',()=>{S.kph=$('#k_ph').value;S.kr=undefined;renderCalc()});
+$('#k_r').addEventListener('change',()=>{S.kr=+$('#k_r').value;renderCalc()});
+const pickFx=tr=>{if(!tr?.dataset.fx||tr.classList.contains('na'))return;real.prof={...real.prof,fx:tr.dataset.fx};if(!useSample()||real.prof.sex)persistProf();renderCalc()};
+$('#kt').addEventListener('click',ev=>pickFx(ev.target.closest('tr')));
+$('#kt').addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();pickFx(ev.target.closest('tr'))}});
+$('#k_apply').addEventListener('click',()=>{
+  const c=calc(),cur=phaseOf(T());if(!c.sel||!cur||useSample())return;
+  const ph=real.phases.find(q=>q.id===cur.id);if(!ph)return;const old=ph.kcal;
+  ph.kcal=c.sel.stage;persistPhases();renderAll();
+  toast('Objetivo de la fase actual: '+nf(ph.kcal,0)+' kcal.',()=>{ph.kcal=old;persistPhases();renderAll()});
+});
+$('#k_new').addEventListener('click',()=>{
+  const c=calc();if(!c.sel)return;resetPf();
+  $('#p_t').value=c.ph;$('#p_k').value=c.sel.stage;$('#p_n').value='Calculado con '+c.sel.n;
+  msg('#p_m','Revisa la fecha de inicio y pulsa Guardar fase.');$('#pf').scrollIntoView({behavior:'smooth',block:'center'});
+});
+
+/* ---------- acciones en tablas ---------- */
+let undo=null,tmo=0;
+function toast(t,fn){$('#tt').textContent=t;undo=fn||null;$('#tu').hidden=!fn;$('#toast').hidden=false;clearTimeout(tmo);tmo=setTimeout(()=>{$('#toast').hidden=true;undo=null},7000)}
+$('#tu').addEventListener('click',()=>{if(undo)undo();$('#toast').hidden=true;undo=null});
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.r!=null){S.range=+b.dataset.r;try{localStorage.setItem('bc_range',b.dataset.r)}catch(e){}renderRange();drawW();drawK();drawM();drawC()}
+  else if(b.dataset.ee){setTab('reg');$('#f_d').value=b.dataset.ee;fillForm();$('#ef').scrollIntoView({behavior:'smooth',block:'start'})}
+  else if(b.dataset.ed){const d=b.dataset.ed,old=real.entries.get(d);real.entries.delete(d);persistMonth(d.slice(0,7));renderAll();fillForm();toast('Registro del '+fdy(dn(d))+' borrado.',()=>{real.entries.set(d,old);persistMonth(d.slice(0,7));renderAll();fillForm()})}
+  else if(b.dataset.pe){const p=real.phases.find(q=>q.id===b.dataset.pe);if(!p)return;$('#p_id').value=p.id;$('#p_t').value=p.type;$('#p_a').value=p.start;$('#p_b').value=p.end;$('#p_k').value=p.kcal||'';$('#p_n').value=p.note||'';$('#pfh').textContent='Editar fase';$('#p_c').hidden=false;$('#pf').scrollIntoView({behavior:'smooth',block:'center'})}
+  else if(b.dataset.ge){const g=real.goals.find(q=>q.id===b.dataset.ge);if(!g)return;$('#g_id').value=g.id;$('#g_k').value=g.k;$('#g_v').value=g.to;$('#g_d').value=g.date;$('#g_c').hidden=false;$('#gfs').textContent='Editar meta';$('#gfd').open=true;$('#gfd').scrollIntoView({behavior:'smooth',block:'center'})}
+  else if(b.dataset.gd){const id=b.dataset.gd,old=real.goals;real.goals=old.filter(q=>q.id!==id);persistProf();renderAll();toast('Meta borrada.',()=>{real.goals=old;persistProf();renderAll()})}
+  else if(b.dataset.pd){const id=b.dataset.pd,old=real.phases;real.phases=old.filter(q=>q.id!==id);persistPhases();renderAll();toast('Fase borrada.',()=>{real.phases=old;persistPhases();renderAll()})}
+});
+const pickRow=tr=>{if(tr?.dataset.k){S.metric=tr.dataset.k;$('#msel').value=S.metric;renderM()}};
+$('#mt').addEventListener('click',ev=>pickRow(ev.target.closest('tr')));
+$('#mt').addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();pickRow(ev.target.closest('tr'))}});
+$('#msel').innerHTML=MS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`).join('');
+$('#msel').addEventListener('change',()=>{S.metric=$('#msel').value;renderM()});
+$('#cmp').addEventListener('change',()=>{S.cmp=$('#cmp').value;renderM()});
+$('#more').addEventListener('click',()=>{S.histN+=50;renderHist()});
+$('#empty').addEventListener('click',()=>{S.dismissed=true;try{localStorage.setItem('bc_empty','1')}catch(e){}renderAll()});
+
+/* ---------- exportar / importar ---------- */
+async function copy(text,label){$('#out').value=text;try{await navigator.clipboard.writeText(text);msg('#xm',label+' copiado al portapapeles.')}catch(e){$('#out').select();msg('#xm','Selecciona el texto de arriba y cópialo.')}}
+$('#xcsv').addEventListener('click',()=>{
+  const q=v=>{const s=String(v??'');return /[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const cm=new Map(comp().map(c=>[c.x,c]));
+  const head=['fecha','fase','peso_kg','kcal','proteina_g',...MS.map(m=>m[0]+'_cm'),'grasa_navy_pct','grasa_ymca_pct','masa_magra_kg','nota'];
+  const r1=v=>v==null?'':Math.round(v*10)/10;
+  const rows=sorted().map(e=>{const x=dn(e.d),ph=phaseOf(x),c=cm.get(x);return [e.d,ph?PH[ph.type].n:'',e.w,e.kcal,e.p,...MS.map(([k])=>e.m?.[k]),r1(c?.n),r1(c?.y),r1(c?.lean),e.note].map(q).join(',')});
+  dl('bitacora-corporal-'+todayStr()+'.csv','\ufeff'+[head.join(','),...rows].join('\n'),'text/csv');msg('#xm','CSV descargado.');
+});
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+const backupText=()=>JSON.stringify({app:'bitacora-corporal',version:1,saved:todayStr(),entries:[...real.entries.values()].sort((a,b)=>a.d<b.d?-1:1),phases:real.phases,prof:real.prof,goals:real.goals},null,1);
+const bkName=()=>'bitacora-corporal-'+todayStr()+'.json';
+function markBackup(){try{localStorage.setItem('bc_lastbk',todayStr())}catch(e){}renderBk()}
+function renderBk(){
+  let last='';try{last=localStorage.getItem('bc_lastbk')||''}catch(e){}
+  const n=real.entries.size,days=last?T()-dn(last):null,show=n>=7&&(days==null||days>=14);
+  $('#bkn').hidden=!show;
+  if(show)$('#bkt').textContent=days==null?'Aún no has hecho ninguna copia de seguridad de tus '+n+' registros.':'Tu última copia de seguridad es de hace '+days+' días.';
+}
+function doBackup(){if(!real.entries.size&&!real.phases.length)return msg('#xm','Aún no hay datos tuyos que guardar.');dl(bkName(),backupText(),'application/json');markBackup();msg('#xm','Copia descargada: '+bkName()+'. Guárdala en Drive o en otro sitio seguro.')}
+$('#xjson').addEventListener('click',doBackup);
+$('#bkb').addEventListener('click',()=>{setTab('hist');doBackup()});
+try{if(navigator.canShare&&navigator.canShare({files:[new File(['{}'],'a.json',{type:'application/json'})]}))$('#xshare').hidden=false}catch(e){}
+$('#xshare').addEventListener('click',async()=>{
+  if(!real.entries.size&&!real.phases.length)return msg('#xm','Aún no hay datos tuyos que guardar.');
+  try{await navigator.share({files:[new File([backupText()],bkName(),{type:'application/json'})],title:'Copia de Bitácora corporal'});markBackup();msg('#xm','Copia enviada.')}catch(e){if(e?.name!=='AbortError')msg('#xm','No se pudo compartir; usa Descargar copia.')}
+});
+function importObj(v){
+  const months=new Set();let n=0;
+  for(const e of v?.entries||[])if(okDate(e?.d)){real.entries.set(e.d,clean(e.d,e));months.add(e.d.slice(0,7));n++}
+  const ph=(v?.phases||[]).map(cleanPh).filter(Boolean);
+  if(ph.length){const ids=new Set(ph.map(p=>p.id));real.phases=real.phases.filter(p=>!ids.has(p.id)).concat(ph).sort((a,b)=>a.start<b.start?-1:1)}
+  const gs=(v?.goals||[]).map(cleanGoal).filter(Boolean);
+  if(v?.prof)real.prof=cleanProf(v.prof);
+  if(gs.length){const ids=new Set(gs.map(g=>g.id));real.goals=real.goals.filter(g=>!ids.has(g.id)).concat(gs)}
+  saveLocal();renderAll();fillForm();renderBk();
+  msg('#xm',`Restaurados ${n} registros, ${ph.length} fases y ${gs.length} metas.`);
+}
+$('#ifile').addEventListener('change',async ev=>{
+  const f=ev.target.files?.[0];if(!f)return;let v;
+  try{v=JSON.parse(await f.text())}catch(e){return msg('#xm','Ese archivo no es una copia válida.')}
+  if(!Array.isArray(v?.entries))return msg('#xm','Ese archivo no es una copia de Bitácora corporal.');
+  importObj(v);ev.target.value='';
+});
+$('#ijson').addEventListener('click',()=>{
+  let v;try{v=JSON.parse($('#out').value)}catch(e){return msg('#xm','Eso no es un JSON válido.')}
+  return importObj(v);
+});
+
+/* ---------- arranque ---------- */
+try{const r=localStorage.getItem('bc_range');if(r!=null&&RANGES.some(x=>String(x[0])===r))S.range=+r}catch(e){}
+S.mode='local';loadLocal();
+resetPf();resetGf();$('#msel').value=S.metric;
+renderAll();fillForm();
+for(const id of ['#wsv','#ksv','#msv','#csv'])hover($(id));
+const ro=new ResizeObserver(()=>{drawW();drawK();drawM();drawC()});
+for(const id of ['#wf','#kf','#mf','#cf'])ro.observe($(id));
+function setTab(t){if(!['inicio','reg','graf','fases','hist'].includes(t))t='inicio';document.body.dataset.tab=t;for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-current',b.dataset.tab===t?'page':'false');if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);window.scrollTo(0,0)}
+for(const b of document.querySelectorAll('.tabs button'))b.addEventListener('click',()=>setTab(b.dataset.tab));
+addEventListener('hashchange',()=>setTab(location.hash.slice(1)));
+setTab(location.hash.slice(1)||'inicio');
+renderBk();
+try{navigator.storage?.persist?.()}catch(e){}
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+let installEv=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;$('#inst').hidden=false});
+$('#inst').addEventListener('click',async()=>{if(!installEv)return;installEv.prompt();await installEv.userChoice.catch(()=>{});installEv=null;$('#inst').hidden=true});
+addEventListener('appinstalled',()=>{$('#inst').hidden=true});
+}
+</script>
+</body>
+</html>
